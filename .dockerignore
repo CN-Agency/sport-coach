@@ -1,9 +1,4 @@
 node_modules
-dist
+.next
 .git
-.vscode
-.idea
-*.log
-Dockerfile
-docker-compose.yml
-.dockerignore
+.env*
