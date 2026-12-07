@@ -1,4 +1,4 @@
-FROM node:26-alpine AS base
+FROM node:26-alpine AS builder
 WORKDIR /app
 
 COPY package.json ./
@@ -7,7 +7,9 @@ RUN npm i
 COPY . .
 RUN npm run build
 
-FROM base AS runner
+# Not `FROM builder`: that would ship the build's node_modules, including TypeScript 7's
+# native Go binary, which image scanners flag for every Go stdlib CVE.
+FROM node:26-alpine AS runner
 
 # serve@14.2.x pins compression to exactly 1.8.1 (CVE-2026-87776, fixed in 1.8.2) and npm
 # overrides are ignored by `npm install -g`, hence a local install. Drop the override once
@@ -26,7 +28,7 @@ RUN rm -rf /usr/local/lib/node_modules /usr/local/bin/npm /usr/local/bin/npx /us
 ENV NO_UPDATE_CHECK=1
 
 COPY serve.json ./
-COPY --from=base /app/dist ./dist
+COPY --from=builder /app/dist ./dist
 
 USER node
 
